@@ -78,4 +78,4 @@ Debugsathi/
 
 ## Team
 
-TENALI DWITEJ
+built solo by TENALI DWITEJ.
