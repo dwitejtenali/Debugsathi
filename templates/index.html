@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>DebugSathi</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 30px auto; padding: 0 16px; }
+    textarea { width: 100%; font-family: Consolas, monospace; margin-bottom: 10px; box-sizing: border-box; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-top: 16px; }
+    pre { background: #f4f4f4; padding: 12px; overflow-x: auto; }
+    .option { display: block; margin: 6px 0; }
+    .correct { color: green; font-weight: bold; }
+    .wrong { color: red; }
+  </style>
+</head>
+<body>
+  <h1>DebugSathi</h1>
+
+  <label><b>Your code</b></label>
+  <textarea id="code" rows="6"></textarea>
+
+  <label><b>Error message</b></label>
+  <textarea id="error" rows="3"></textarea>
+
+  <label><b>Explain in</b></label>
+  <select id="language">
+    <option>Telugu</option>
+    <option>Hindi</option>
+    <option>English</option>
+  </select>
+  <br><br>
+
+  <button id="go">Debug it</button>
+  <p id="status"></p>
+  <div id="result"></div>
+
+  <script>
+    function esc(s) {
+      const d = document.createElement("div");
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    document.getElementById("go").onclick = async () => {
+      const status = document.getElementById("status");
+      document.getElementById("result").innerHTML = "";
+      status.textContent = "Thinking...";
+
+      try {
+        const res = await fetch("/debug", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code: document.getElementById("code").value,
+            error: document.getElementById("error").value,
+            language: document.getElementById("language").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Request failed");
+        status.textContent = "";
+        show(data);
+      } catch (e) {
+        status.textContent = "Error: " + e.message;
+      }
+    };
+
+    function show(d) {
+      const box = document.getElementById("result");
+      box.innerHTML = `
+        <div class="card"><h3>Explanation</h3><p>${esc(d.explanation)}</p></div>
+        <div class="card"><h3>Fixed code</h3><pre>${esc(d.fixed_code)}</pre></div>
+        <div class="card"><h3>Concept</h3><p>${esc(d.concept)}</p></div>
+      `;
+
+      const quizCard = document.createElement("div");
+      quizCard.className = "card";
+      quizCard.innerHTML = "<h3>Quick quiz</h3>";
+
+      d.quiz.forEach((q, i) => {
+        const p = document.createElement("p");
+        p.innerHTML = `<b>${i + 1}. ${esc(q.question)}</b>`;
+        quizCard.appendChild(p);
+
+        const fb = document.createElement("p");
+        quizCard.appendChild(fb);
+
+        q.options.forEach((opt, j) => {
+          const b = document.createElement("button");
+          b.className = "option";
+          b.textContent = opt;
+          b.onclick = () => {
+            const right = j === q.answer_index;
+            fb.textContent = right ? "Correct!" : "Not quite. Read the concept above and try again.";
+            fb.className = right ? "correct" : "wrong";
+          };
+          quizCard.appendChild(b);
+        });
+      });
+
+      box.appendChild(quizCard);
+    }
+  </script>
+</body>
+</html>
